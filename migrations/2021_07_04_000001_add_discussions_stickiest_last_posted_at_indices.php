@@ -14,20 +14,21 @@ return [
     'up' => function (Builder $schema) {
         $connection = $schema->getConnection();
         $prefix = $connection->getTablePrefix();
+        $hasTagStickyColumn = $schema->hasColumn('discussions', 'is_tagSticky');
 
         $hasIndex1 = count($connection->select(
             "SHOW INDEX FROM `{$prefix}discussions` WHERE `Key_name` = '{$prefix}discussions_is_stickiest_last_posted_at_index'"
         )) > 0;
 
         $hasIndex2 = count($connection->select(
-            "SHOW INDEX FROM `{$prefix}discussions` WHERE `Key_name` = '{$prefix}discussions_is_tag_sticky_last_posted_at_index'"
+            "SHOW INDEX FROM `{$prefix}discussions` WHERE `Key_name` IN ('{$prefix}discussions_is_tagsticky_last_posted_at_index', '{$prefix}discussions_is_tag_sticky_last_posted_at_index')"
         )) > 0;
 
-        $schema->table('discussions', function (Blueprint $table) use ($hasIndex1, $hasIndex2) {
+        $schema->table('discussions', function (Blueprint $table) use ($hasIndex1, $hasIndex2, $hasTagStickyColumn) {
             if (!$hasIndex1) {
                 $table->index(['is_stickiest', 'last_posted_at']);
             }
-            if (!$hasIndex2) {
+            if ($hasTagStickyColumn && !$hasIndex2) {
                 $table->index(['is_tagSticky', 'last_posted_at']);
             }
         });
@@ -41,16 +42,23 @@ return [
             "SHOW INDEX FROM `{$prefix}discussions` WHERE `Key_name` = '{$prefix}discussions_is_stickiest_last_posted_at_index'"
         )) > 0;
 
-        $hasIndex2 = count($connection->select(
+        $hasLegacyIndex2 = count($connection->select(
+            "SHOW INDEX FROM `{$prefix}discussions` WHERE `Key_name` = '{$prefix}discussions_is_tagsticky_last_posted_at_index'"
+        )) > 0;
+
+        $hasSnakeIndex2 = count($connection->select(
             "SHOW INDEX FROM `{$prefix}discussions` WHERE `Key_name` = '{$prefix}discussions_is_tag_sticky_last_posted_at_index'"
         )) > 0;
 
-        $schema->table('discussions', function (Blueprint $table) use ($hasIndex1, $hasIndex2) {
+        $schema->table('discussions', function (Blueprint $table) use ($hasIndex1, $hasLegacyIndex2, $hasSnakeIndex2, $prefix) {
             if ($hasIndex1) {
                 $table->dropIndex(['is_stickiest', 'last_posted_at']);
             }
-            if ($hasIndex2) {
-                $table->dropIndex(['is_tagSticky', 'last_posted_at']);
+            if ($hasLegacyIndex2) {
+                $table->dropIndex("{$prefix}discussions_is_tagsticky_last_posted_at_index");
+            }
+            if ($hasSnakeIndex2) {
+                $table->dropIndex("{$prefix}discussions_is_tag_sticky_last_posted_at_index");
             }
         });
     },

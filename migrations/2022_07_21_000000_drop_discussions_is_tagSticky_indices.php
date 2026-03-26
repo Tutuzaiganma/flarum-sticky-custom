@@ -12,6 +12,10 @@ use Illuminate\Database\Schema\Builder;
 
 return [
     'up' => function (Builder $schema) {
+        if (!$schema->hasColumn('discussions', 'is_tag_sticky')) {
+            return;
+        }
+
         $connection = $schema->getConnection();
         $prefix = $connection->getTablePrefix();
 
@@ -34,6 +38,10 @@ return [
     },
 
     'down' => function (Builder $schema) {
+        if (!$schema->hasColumn('discussions', 'is_tag_sticky')) {
+            return;
+        }
+
         $connection = $schema->getConnection();
         $prefix = $connection->getTablePrefix();
 

@@ -36,6 +36,12 @@ php flarum migrate
 php flarum cache:clear
 ```
 
+## 1.0.3 Summary
+
+- Fixed database errors on fresh Flarum installations.
+- Fixed an issue where super sticky discussions could make bottom discussions disappear on the first page when used with pagination extensions.
+- Fixed a non-array tag state issue that prevented opening the sticky configuration modal after switching tag filters.
+
 ## Usage
 
 1. Enable the extension in admin panel

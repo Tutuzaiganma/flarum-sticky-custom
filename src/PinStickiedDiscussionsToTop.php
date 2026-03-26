@@ -97,10 +97,11 @@ class PinStickiedDiscussionsToTop
 
             $sticky = clone $query;
             $sticky->where('is_sticky', true);
-            $sticky->orders = null;
+            unset($sticky->orders);
 
             $stickiest = clone $query;
             $stickiest->where('is_stickiest', true);
+            unset($stickiest->orders);
 
             $query->union($sticky)->union($stickiest);
 
@@ -120,8 +121,8 @@ class PinStickiedDiscussionsToTop
             $query->unionLimit = $query->limit;
             $query->unionOffset = $query->offset;
 
-            $query->limit = $sticky->limit = $query->offset + $query->limit;
-            $query->offset = $sticky->offset = null;
+            $query->limit = $sticky->limit = $stickiest->limit = $query->offset + $query->limit;
+            unset($query->offset, $sticky->offset, $stickiest->offset);
         }
     }
 }

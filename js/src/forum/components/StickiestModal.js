@@ -19,8 +19,11 @@ export default class StickiestModal extends Modal {
     super.oninit(vnode);
 
     const discussion = this.attrs.discussion;
-    const discussionTags = discussion.tags();
-    const stickyTags = Stream(discussion.stickyTags().filter((tag) => discussionTags.indexOf(tag) > -1) || []);
+    const discussionTags = Array.isArray(discussion.tags()) ? discussion.tags() : [];
+    const stickyTagsRelation = discussion.stickyTags();
+    const stickyTags = Stream(
+      (Array.isArray(stickyTagsRelation) ? stickyTagsRelation : []).filter((tag) => discussionTags.indexOf(tag) > -1)
+    );
 
     this.isSticky = Stream(discussion.isSticky() || false);
     this.isStickiest = Stream(discussion.isStickiest() || false);
@@ -120,6 +123,7 @@ export default class StickiestModal extends Modal {
 
   footerFields() {
     const items = new ItemList();
+    const discussionTags = Array.isArray(this.attrs.discussion.tags()) ? this.attrs.discussion.tags() : [];
 
     if (this.attrs.discussion.canTagSticky() && this.isTagSticky()) {
       items.add(
@@ -127,7 +131,7 @@ export default class StickiestModal extends Modal {
         <div className="Form-group StickiestModal-tags">
           <label>{app.translator.trans('huseyinfiliz-stickiest.forum.stickiest_modal.tags_label')}</label>
           <div>
-            {this.attrs.discussion.tags().map((tag) => (
+            {discussionTags.map((tag) => (
               <label className="checkbox">
                 <input
                   type="checkbox"
@@ -199,6 +203,7 @@ export default class StickiestModal extends Modal {
     e.preventDefault();
 
     this.loading = true;
+    const discussionTags = Array.isArray(this.attrs.discussion.tags()) ? this.attrs.discussion.tags() : [];
 
     this.attrs.discussion
       .save(
@@ -215,7 +220,7 @@ export default class StickiestModal extends Modal {
                 isTagSticky: !this.isSticky() && this.isTagSticky() && this.tagSlugs.length > 0,
                 tagSlugs: this.isTagSticky() ? this.tagSlugs : [],
                 relationships: {
-                  stickyTags: this.isTagSticky() ? this.attrs.discussion.tags().filter((tag) => this.tagSlugs.indexOf(tag.slug()) > -1) : [],
+                  stickyTags: this.isTagSticky() ? discussionTags.filter((tag) => this.tagSlugs.indexOf(tag.slug()) > -1) : [],
                 },
               },
               { errorHandler: this.onerror.bind(this) }
